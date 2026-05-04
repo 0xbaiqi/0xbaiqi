@@ -45,15 +45,20 @@ function generateSVG() {
     };
   });
 
+  // edges with flowing dash animation
   const edgeSVG = edges.map(e => {
-    const al=(1-e.d/CON)*.55;
-    return `<line x1="${e.a.x}" y1="${e.a.y}" x2="${e.b.x}" y2="${e.b.y}" stroke="url(#g${e.idx%5})" stroke-width="${(al*1.8).toFixed(2)}" opacity="${al.toFixed(2)}"/>`;
+    const al = (1 - e.d/CON) * 0.55;
+    const dash = 5, gap = 13;
+    const dur = (1.2 + e.d / 180).toFixed(1);
+    const del = ((e.idx * 0.17) % 1.5).toFixed(2);
+    return `<line x1="${e.a.x}" y1="${e.a.y}" x2="${e.b.x}" y2="${e.b.y}" stroke="url(#g${e.idx%5})" stroke-width="${(al*1.8).toFixed(2)}" opacity="${al.toFixed(2)}" stroke-dasharray="${dash} ${gap}"><animate attributeName="stroke-dashoffset" values="${dash+gap};0" dur="${dur}s" begin="${del}s" repeatCount="indefinite"/></line>`;
   }).join('');
 
+  // nodes with bloom filter
   const nodeSVG = nodes.map((n,i) => {
     const m=motions[i], ksp="0.45 0 0.55 1;0.45 0 0.55 1";
     const tv=`0,0;${m.dx},${m.dy};0,0`;
-    return `<g>
+    return `<g filter="url(#bloom)">
 <circle cx="${n.x}" cy="${n.y}" r="${n.r*5}" fill="${n.c}" opacity="0">
 <animate attributeName="opacity" values="0;0.22;0" dur="${m.dur}s" begin="${m.del}s" repeatCount="indefinite"/>
 <animateTransform attributeName="transform" type="translate" values="${tv}" dur="${m.dur}s" begin="${m.del}s" repeatCount="indefinite" calcMode="spline" keySplines="${ksp}"/>
@@ -65,10 +70,17 @@ function generateSVG() {
 </g>`;
   }).join('');
 
+  // text with glow
   const textSVG = 'baiqi'.split('').map((ch,i) => {
     const x=350+i*28, t=(0.8+i*.12).toFixed(2);
-    return `<text x="${x}" y="106" font-family="ui-monospace,'SF Mono',monospace" font-size="32" font-weight="600" fill="#c9d1d9" opacity="0" text-anchor="middle">${ch}<animate attributeName="opacity" values="0;1" dur="0.3s" begin="${t}s" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0,10;0,0" dur="0.4s" begin="${t}s" fill="freeze" calcMode="spline" keySplines="0.34 1.56 0.64 1"/></text>`;
+    return `<text x="${x}" y="106" font-family="ui-monospace,'SF Mono',monospace" font-size="32" font-weight="600" fill="#c9d1d9" opacity="0" text-anchor="middle" filter="url(#textglow)">${ch}<animate attributeName="opacity" values="0;1" dur="0.3s" begin="${t}s" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0,10;0,0" dur="0.4s" begin="${t}s" fill="freeze" calcMode="spline" keySplines="0.34 1.56 0.64 1"/></text>`;
   }).join('');
+
+  // scanline sweep every 5s
+  const scanline = `<rect x="0" y="-2" width="${W}" height="2" fill="#58a6ff" opacity="0">
+<animate attributeName="y" values="-2;${H+2}" dur="5s" begin="2.5s" repeatCount="indefinite" calcMode="linear"/>
+<animate attributeName="opacity" values="0;0.45;0.45;0" dur="5s" begin="2.5s" repeatCount="indefinite" keyTimes="0;0.02;0.98;1"/>
+</rect>`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
 <defs>
@@ -77,11 +89,19 @@ function generateSVG() {
 <linearGradient id="g2"><stop offset="0%" stop-color="#3fb950"/><stop offset="100%" stop-color="#56d364"/></linearGradient>
 <linearGradient id="g3"><stop offset="0%" stop-color="#f78166"/><stop offset="100%" stop-color="#ffa657"/></linearGradient>
 <linearGradient id="g4"><stop offset="0%" stop-color="#ffa657"/><stop offset="100%" stop-color="#d2a8ff"/></linearGradient>
+<filter id="bloom" x="-40%" y="-40%" width="180%" height="180%">
+<feGaussianBlur stdDeviation="2.5" result="blur"/>
+<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+<filter id="textglow" x="-15%" y="-40%" width="130%" height="180%">
+<feGaussianBlur stdDeviation="5" result="blur"/>
+<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
 </defs>
 <rect width="${W}" height="${H}" fill="#0d1117" rx="12"/>
 ${edgeSVG}
 ${nodeSVG}
 ${textSVG}
-<text x="400" y="148" font-family="ui-monospace,'SF Mono',monospace" font-size="12" fill="#58a6ff" opacity="0" text-anchor="middle" letter-spacing="2">Go · Cloudflare · Claude Code<animate attributeName="opacity" values="0;0.8" dur="0.6s" begin="1.8s" fill="freeze"/></text>
+${scanline}
 </svg>`;
 }
