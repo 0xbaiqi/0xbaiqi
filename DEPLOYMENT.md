@@ -40,10 +40,10 @@ wrangler pages dev public
 ## 部署
 
 ```bash
-wrangler pages deploy public --project-name github-banner
+wrangler pages deploy public --project-name github-banner --branch production
 ```
 
-首次部署会自动创建 Pages 项目。后续每次执行同一命令即可更新。
+`--branch production` 对应 Cloudflare Pages 项目中配置的生产分支，缺少该参数会部署到预览环境。
 
 ---
 
